@@ -1,0 +1,30 @@
+# Daily refresh of the CNN Fear & Greed snapshot used by the RS dashboard's
+# Fear & Greed tab (docs/data/fear_greed.json).
+name: Fear & Greed daily refresh
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch CNN Fear & Greed
+        run: python3 scripts/fetch_fear_greed.py
+      - name: Commit on change
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/data/fear_greed.json
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore(fear-greed): daily CNN refresh"
+            git push
+          fi
